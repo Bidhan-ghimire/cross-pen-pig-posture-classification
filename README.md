@@ -4,7 +4,7 @@ A depth camera can record hundreds of views of a resting pig and still capture o
 
 ![A 3D watershed splits a shared cluster into two pigs. Their individual Jet images show sternal and lateral lying.](figures/figure-1-segmentation.svg)
 
-*Figure 1a. Two pigs lying together in Pen 2 form one cluster. Their annotated box centers guide the separation. The points and crops come from the [Gilt Posture Dataset](https://huggingface.co/datasets/anilbhujel/Gilt_posture_dataset).*
+*Figure 1a. 3D watershed separates two touching pigs in Pen 2.*
 
 ## Materials and Methods
 
@@ -16,7 +16,7 @@ Drawing on the point-cloud method of [Paudel et al.](https://www.sciencedirect.c
 
 ![The same lateral-lying pig shown as a bounding-box crop, sparse measured points and a dense reconstructed surface.](figures/figure-1b-jet-inputs.svg)
 
-*Figure 1b. Three 480 × 480 inputs for the lateral-lying pig in Figure 1a. All use the same box and a 0–2,000 mm Jet scale. The center image shows the measured points before interpolation.*
+*Figure 1b. Three Jet inputs for the same pig (480 × 480, 0–2,000 mm).*
 
 **Bounding-box Jet** retains the full rectangle. **Watershed Jet** masks it to the pig’s measured points. **Dense watershed Jet** fills small gaps between nearby points on the same pig before resizing and applying Jet. The methods also differ in [how they resize heights](reproducibility/README.md#reproducing-the-three-jet-inputs).
 
@@ -28,7 +28,7 @@ After [visual review](reproducibility/README.md#how-the-cohort-was-built), we us
 
 ![The largest group accounts for 76.7% of training weight with equal weights and 52.9% with inverse square-root weights.](figures/figure-2-weighting.svg)
 
-*Figure 2. Group G205 supplied 333 of the 434 lateral-lying crops in the Pen 2 training split. Reducing its share of the training weight gave the other three groups more influence.*
+*Figure 2. G205 supplied 333 of 434 lateral-lying training crops in Pen 2.*
 
 **A** gave every crop equal weight. **B** weighted each crop in proportion to 1/√n, where *n* is its group’s training count. We preserved the total weight of each posture. For each of three seeds, A and B started from identical weights and saw the same batches. We compared epoch 40 with the validation-selected checkpoint.
 
@@ -54,7 +54,7 @@ Across both pens, dense Jet made 382 more correct classifications than sparse Je
 
 ![Twelve paired effects. B leads by 9.17 and 6.66 points on Pen 2. A leads by 5.07 and 8.01 points on Pen 1.](figures/figure-3-transfer.svg)
 
-*Figure 3. Each symbol compares B with A for one seed. Group-balanced macro F1 gives groups equal weight within each posture, preserves posture totals and then averages the four F1 scores.*
+*Figure 3. [Group-balanced macro F1](reproducibility/README.md#1-verify-the-scores) differences (B − A) by seed and test pen.*
 
 **Table 2.** Opposite-pen F1 scores (%) on 3,508 reviewed observations, averaged equally across directions and seeds. The sample list, labels and seed count differ from Table 1.
 
