@@ -1,6 +1,6 @@
 """Rebuild the exact reviewed image set from the public 16-bit depth maps.
 
-Run 'segment' and 'render' in their respective environments (see README).
+Run 'segment', then 'compare' for the three Jet inputs or 'render' for the reviewed study.
 The supplied split fixes which pigs are retained. All annotated neighbors
 contribute to the markers, even if excluded from classifier training.
 """
@@ -33,6 +33,11 @@ CAMERAS = json.loads((SPLITS / "geometry.json").read_text())
 SCENE = {"p1c1": (1, 855, 1080, 1870, 4040), "p1c2": (-1, 830, 1590, 2480, 4380),
          "p2c1": (-1, 825, 1030, 2040, 4100)}
 PIXEL_SHA = "a780afcc4e90ab16a92deee9b12618e0f55135398923b685db7476be9a63b73b"
+JET_SHA = {
+    "box_jet": "f8322c8859633700415314fb6558281b97e1e18e80eea5057a040d84c74bbefc",
+    "watershed_jet": "2c6ded8f4f557d08dfc38af3a1bfff76e11b8a506e2b955875385cd815d1a2a5",
+    "dense_jet": "af4793dcab0d243f0b13452aa5eae3503544f71958a46b385474cf4e809a90d4",
+}
 CORRECTED = "p1c1_20250108_085159_00"
 
 
@@ -206,19 +211,37 @@ def interpolate(cam, pixels, depth):
     return (slice(top, bottom), slice(left, right)), surf
 
 
-def jet(crop):
+def jet(crop, *, mask=None, interpolation=cv2.INTER_AREA):
     h, w = crop.shape
     scale = 480 / max(w, h)
     size = (round(w * scale), round(h * scale))
     x, y = (480 - size[0]) // 2, (480 - size[1]) // 2
-    heights = cv2.resize(crop.astype("f4"), size, interpolation=cv2.INTER_AREA)
-    mask = cv2.resize((crop > 0).astype("u1"), size, interpolation=cv2.INTER_NEAREST_EXACT)
+    heights = cv2.resize(crop.astype("f4"), size, interpolation=interpolation)
+    if mask is None:
+        mask = crop > 0
+    mask = cv2.resize(mask.astype("u1"), size, interpolation=cv2.INTER_NEAREST_EXACT)
     gray = np.rint(heights / np.float32(2000) * 255).astype("u1")
     rgb = cv2.cvtColor(cv2.applyColorMap(gray, cv2.COLORMAP_JET), cv2.COLOR_BGR2RGB)
     rgb[mask == 0] = 0
     canvas = np.zeros((480, 480, 3), np.uint8)
     canvas[y:y+size[1], x:x+size[0]] = rgb
     return canvas
+
+
+def baselines(depth, points, box):
+    """The box and sparse arms share the resized heights. Only the mask changes."""
+    _, x, y, X, Y = box
+    crop = depth[y:Y, x:X].copy()
+    crop[crop > 2000] = 0
+    mode = cv2.INTER_AREA if max(crop.shape) > 480 else cv2.INTER_LINEAR
+    # Missing heights inside a box receive the zero-height Jet color in this baseline.
+    whole = jet(crop, mask=np.ones_like(crop, dtype=bool), interpolation=mode)
+    u, v = points.T
+    in_box = (u >= x) & (u < X) & (v >= y) & (v < Y)
+    mask = np.zeros_like(crop, dtype=bool)
+    mask[v[in_box] - y, u[in_box] - x] = True
+    sparse = jet(crop, mask=mask, interpolation=mode)
+    return whole, sparse
 
 
 def annotations(frame, path):
@@ -251,7 +274,8 @@ def process(task):
     claims = np.zeros_like(depth, np.uint8)
     with np.load(out, allow_pickle=False) as regions:
         assert set(rows) == set(regions.files)
-        surfaces = {key: interpolate(cam, regions[key], depth) for key in rows}
+        points = {key: regions[key] for key in rows}
+    surfaces = {key: interpolate(cam, points[key], depth) for key in rows}
     for sl, surf in surfaces.values():
         claims[sl] += surf > 0
     isolated = np.zeros_like(depth)
@@ -265,16 +289,22 @@ def process(task):
         label, x, y, X, Y = boxes[key]
         rgb = jet(isolated[y:Y, x:X])
         isolated[sl] = 0
-        if key == CORRECTED:
-            assert label == 3
-            label = 0
-        batch.append((idx, label, rgb))
+        if phase == "compare":
+            # Original labels for all three inputs, before the later visual review.
+            whole, sparse = baselines(depth, points[key], boxes[key])
+            inputs = {"box_jet": whole, "watershed_jet": sparse, "dense_jet": rgb}
+        else:
+            if key == CORRECTED:
+                assert label == 3
+                label = 0
+            inputs = {"images": rgb}
+        batch.append((idx, label, inputs))
     return batch
 
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("phase", choices=("segment", "render"))
+    cli.add_argument("phase", choices=("segment", "compare", "render"))
     cli.add_argument("depth", type=Path, help="Dataset directory ending in data/Depth")
     cli.add_argument("work", type=Path)
     cli.add_argument("--workers", type=int, default=1)
@@ -290,35 +320,40 @@ def main():
     for r in manifest:
         key = r["id"]
         frame = key.rsplit("_", 1)[0]
-        by_frame[frame][key] = n if r["group_id"] else -1
-        n += bool(r["group_id"])
-    assert len(by_frame) == 992 and n == 3508
+        include = args.phase == "compare" or r["decision"] == "keep"
+        by_frame[frame][key] = n if include else -1
+        n += int(include)
+    assert len(by_frame) == 992 and n == (3804 if args.phase == "compare" else 3508)
     images = {p.stem: p for p in args.depth.glob("*/images/*.png")}
     missing = set(by_frame).difference(images)
     if missing:
         raise FileNotFoundError(f"Missing {len(missing)} depth maps under {args.depth}")
-    render = args.phase == "render"
-    if render:
+    hashes = {"images": PIXEL_SHA} if args.phase == "render" else JET_SHA
+    dest = args.work / "jet" if args.phase == "compare" else args.work
+    if args.phase != "segment":
+        dest.mkdir(exist_ok=True)
         labels = np.full(n, -1, np.int64)
-        pixels = np.lib.format.open_memmap(args.work / "images.npy", mode="w+", dtype="u1",
-                                           shape=(n, 480, 480, 3))
+        arrays = {name: np.lib.format.open_memmap(dest / f"{name}.npy", mode="w+", dtype="u1",
+                                                  shape=(n, 480, 480, 3)) for name in hashes}
     tasks = [(args.phase, images[f], masks, rows) for f, rows in by_frame.items()]
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         for step, batch in enumerate(pool.map(process, tasks), 1):
-            for i, label, rgb in batch:
+            for i, label, inputs in batch:
                 assert labels[i] == -1
-                pixels[i] = rgb
+                for name, rgb in inputs.items():
+                    arrays[name][i] = rgb
                 labels[i] = label
             if step == 1 or step % 100 == 0 or step == len(tasks):
                 print(args.phase, step, "/", len(tasks), flush=True)
-    if render:
+    if args.phase != "segment":
         assert np.all(labels >= 0)
-        pixels.flush()
-        np.save(args.work / "labels.npy", labels)
-        digest = hashlib.sha256(pixels).hexdigest()
-        print("Pixel SHA-256", digest)
-        if digest != PIXEL_SHA:
-            raise ValueError("Pixels differ from the archived experiment. Check library versions and platform.")
+        for name, pixels in arrays.items():
+            pixels.flush()
+            digest = hashlib.sha256(pixels).hexdigest()
+            print(name, "pixel SHA-256", digest)
+            if digest != hashes[name]:
+                raise ValueError(f"{name} pixels differ. Check library versions and platform.")
+        np.save(dest / "labels.npy", labels)
 
 
 if __name__ == "__main__":

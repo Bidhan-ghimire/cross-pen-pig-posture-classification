@@ -154,7 +154,7 @@ def fit(model, arm, seed, pen, data, dest):
     for epoch in range(EPOCHS):
         model.train()
         batches = order(len(x), seed, epoch).cuda().split(BATCH)
-        assert len(batches[-1]) == (14 if pen == "p1" else 27)
+        assert len(batches[-1]) == (len(train) % BATCH or BATCH)
         for i, ix in enumerate(batches):
             xb, yb = x.index_select(0, ix), y.index_select(0, ix)
             wb = weights.index_select(0, ix)
@@ -179,13 +179,17 @@ def fit(model, arm, seed, pen, data, dest):
     return -best_key[2]
 
 
-def run(args):
+def configure():
     torch.set_num_threads(4)
     torch.use_deterministic_algorithms(True)
     torch.backends.cudnn.benchmark = False
     torch.backends.cudnn.deterministic = True
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False
+
+
+def run(args):
+    configure()
     data = check(args.work, args.weights)
     if args.check:
         return

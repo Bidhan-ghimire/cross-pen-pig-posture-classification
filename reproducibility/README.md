@@ -1,18 +1,21 @@
 # Reproducing the cross-pen comparison
 
-Run the commands from the repository root. You can check [Table 1](../README.md#results-and-discussion) with Python alone. Rebuilding the images and fitting the models are separate steps.
+Run the commands from the repository root. You can check [both tables](../README.md#results-and-discussion) with Python 3.10 or later and no extra packages. Rebuilding the images and fitting the models are separate steps.
 
 ## 1. Verify the scores
 
 ```sh
+python reproducibility/compare_jet.py
 python reproducibility/check_results.py --detail
 ```
 
-Use Python 3.10 or later. The script reads the [observation list](splits/observations.csv) and [prediction counts](results/group_counts.csv). It checks the cohort size and posture of every group, checks that both checkpoints account for every crop and reconstructs the confusion matrices. Each results row represents one test group, training treatment and seed. The four `best_` and four `final_` columns count predictions by class. The `test_pen` column names the pen being evaluated.
+**Table 1 · Three Jet inputs.** The first script checks the [Jet prediction counts](results/jet_counts.csv) against the [observation list](splits/observations.csv). Each row counts the four predicted postures for one method, test pen, true posture and region type. `individual` indicates a pig isolated by clustering alone. `split` indicates a shared cluster separated by watershed. These categories describe the same observations for all three methods, including the box baseline. The script reconstructs the six confusion matrices and gives each test pen equal weight. The extra count of correct calls pools crops across pens.
+
+**Table 2 · Repeated views.** The second script checks [prediction counts](results/group_counts.csv) against the reviewed group sizes and labels. Each results row represents one test group, training treatment and seed. The four `best_` and four `final_` columns count predictions by class. The `test_pen` column names the pen being evaluated.
 
 **Ordinary weighted F1** uses the number of true crops of each posture as its weight. **Group-balanced macro F1** changes the confusion matrix first. In a test posture with *N* crops in *G* groups, each crop in a group of size *n* contributes *N / (G × n)*. This gives each group the same share of its posture while preserving posture totals. We then average the four F1 scores equally. This evaluation rule applies to both training treatments.
 
-Compute scores separately on each test pen. Average the two directions within a seed, then average the three seed means. The reported standard deviation measures variation across seeds on these same pens. All differences use unrounded scores.
+For Table 2, compute scores separately on each test pen. Average the two directions within a seed, then average the three seed means. The reported standard deviation measures variation across seeds on these same pens. All differences use unrounded scores.
 
 ## 2. Obtain the inputs
 
@@ -25,9 +28,9 @@ hf download anilbhujel/Gilt_posture_dataset --repo-type dataset --revision 9707e
 
 Save the official [Ultralytics YOLO11m-cls ImageNet weights](https://github.com/ultralytics/assets/releases/download/v8.3.0/yolo11m-cls.pt) as `yolo11m-cls.pt` in the repository root. The training script verifies their SHA-256 digest before loading. Model software and weights remain subject to the [Ultralytics license](https://github.com/ultralytics/ultralytics/blob/main/LICENSE).
 
-## 3. Rebuild the 3,508 inputs
+## 3. Prepare the shared masks and environments
 
-We used two Python 3.10.22 environments on Windows. Activate a fresh environment for each block. The separate versions reproduce the point-cloud and image-processing stages. Use the same `work` directory for both.
+We used two Python 3.10.22 environments on Windows. Activate a fresh environment for each block. The separate versions reproduce the point-cloud and image-processing stages. Use the same `work` directory for both. Training requires a CUDA GPU with bfloat16 support. We used a 16 GB RTX 5080.
 
 **Segmentation environment**
 
@@ -41,20 +44,46 @@ python reproducibility/prepare.py segment gilt/data/Depth work --workers 3
 ```sh
 python -m pip install torch==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cu128
 python -m pip install numpy==2.2.6 scipy==1.15.3 opencv-python==4.13.0.90 ultralytics==8.4.9
+```
+
+### Reproducing the three Jet inputs
+
+For Table 1, use all 3,804 rows with `decision` equal to `keep` or `review_excluded` and the original labels. The `compare` command reuses the masks and saves three RGB arrays under `work/jet`. Allow about 8 GB for those arrays. The CPU check verifies all three pixel hashes, labels, initial model and 80 epoch orders. Run the last command only to train the six models.
+
+```sh
+python reproducibility/prepare.py compare gilt/data/Depth work --workers 3
+python reproducibility/compare_jet.py --check work
+python reproducibility/compare_jet.py --fit work
+```
+
+| Train → test | Train | Validation | Gap | Test | Selected epochs (box / watershed / dense) |
+|---|---:|---:|---:|---:|---:|
+| 1 → 2 | 1,247 | 324 | 45 | 2,188 | 10 / 23 / 37 |
+| 2 → 1 | 1,691 | 421 | 76 | 1,616 | 17 / 19 / 14 |
+
+The methods share the same annotated rectangle, aspect ratio, 480 × 480 canvas and Jet scale. For the box and sparse inputs, we resize the box heights with linear interpolation when enlarging and area interpolation when shrinking. We apply the sparse support mask after resizing. The dense method first reconstructs the individual surface on the original camera grid and then uses area interpolation at every size. Both masks use nearest-neighbor resizing. The comparison measures the combined effect of surface reconstruction, masking and resampling.
+
+We used the equal-weight loss and optimizer described below, seed 234 and batches of 32, ending with 31 or 27. We report the checkpoint with the highest training-pen validation weighted F1. The original comparison paired four saved baseline fits with two dense fits. The reproduction command trains all six and writes `work/jet/runs/jet_counts.csv`. Check it with `python reproducibility/compare_jet.py --counts work/jet/runs/jet_counts.csv`.
+
+### Reproducing the reviewed study
+
+For Table 2, the following commands use only the 3,508 retained observations and their reviewed labels. This branch works independently of the Table 1 commands after segmentation.
+
+```sh
 python reproducibility/prepare.py render gilt/data/Depth work --workers 3
 python reproducibility/train.py work yolo11m-cls.pt --check
 ```
 
 The CPU check verifies the reconstructed pixels, labels, training coefficients, three initialized classifiers and 240 epoch orders against the experiment. The image array has shape `(3508, 480, 480, 3)` in RGB order. Its raw bytes have SHA-256 digest `a780afcc4e90ab16a92deee9b12618e0f55135398923b685db7476be9a63b73b`. Differences in geometry libraries or platform can change the reconstruction. A failed check stops the run.
 
-## 4. Fit and compare the models
+## 4. Fit the reviewed models
 
 ```sh
 python reproducibility/train.py work yolo11m-cls.pt
 python reproducibility/check_results.py work/runs/group_counts.csv --detail
 ```
 
-Training requires a CUDA GPU with bfloat16 support. We used a 16 GB RTX 5080. The script creates a new `work/runs` directory for the 12 fits and saves `best.pt` and `final.pt` for each. A run directory identifies the seed, training pen and treatment. It evaluates the opposite pens only after fixing all 12 selections. GPU kernels can vary across hardware and software versions.
+The script creates a new `work/runs` directory for the 12 fits and saves `best.pt` and `final.pt` for each. A run directory identifies the seed, training pen and treatment. It evaluates the opposite pens only after fixing all 12 selections. GPU kernels can vary across hardware and software versions.
 
 | Training pen | Train | Validation | Time gap | Opposite test pen | Test crops |
 |---|---:|---:|---:|---|---:|
