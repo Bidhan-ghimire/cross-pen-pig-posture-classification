@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1060" height="365" viewBox="0 0 1060 365" role="img" aria-labelledby="title desc">
-<title id="title">From height measurements to individual posture crops</title><desc id="desc">A shared cluster in Pen 2 contains two pigs. Box centers supply watershed markers. The last two images are the original Jet inputs, shown with their annotated postures.</desc>
+<title id="title">Separating individual pigs in a depth image</title><desc id="desc">A shared cluster in Pen 2 contains two pigs. Box centers supply watershed markers. The last two images are the original Jet inputs, shown with their annotated postures.</desc>
 <style>text{font-family:Arial,Helvetica,sans-serif;font-variant-numeric:tabular-nums}</style>
 <rect width="1060" height="365" fill="#fff"/>
 <text x="169" y="35" font-size="23" font-weight="700" text-anchor="middle" fill="#132b3c">Reconstruct in 3D</text>

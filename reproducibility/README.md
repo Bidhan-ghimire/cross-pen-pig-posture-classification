@@ -9,11 +9,13 @@ python reproducibility/compare_jet.py
 python reproducibility/check_results.py --detail
 ```
 
-**Table 1 · Three Jet inputs.** The first script checks the [Jet prediction counts](results/jet_counts.csv) against the [observation list](splits/observations.csv). Each row counts the four predicted postures for one method, test pen, true posture and region type. `individual` indicates a pig isolated by clustering alone. `split` indicates a shared cluster separated by watershed. These categories describe the same observations for all three methods, including the box baseline. The script reconstructs the six confusion matrices and gives each test pen equal weight. The extra count of correct calls pools crops across pens.
+**Table 1 · Three Jet inputs.** The first script checks the [Jet prediction counts](results/jet_counts.csv) against the [observation list](splits/observations.csv). Each row counts the four predicted postures for one method, test pen, true posture and region type. `individual` indicates a pig isolated by clustering alone. `split` indicates a shared cluster separated by watershed. These categories describe the same observations for all three methods, including the box baseline. The script reconstructs the six confusion matrices and gives each test pen equal weight. We also count the correct predictions across both pens.
 
 **Table 2 · Repeated views.** The second script checks [prediction counts](results/group_counts.csv) against the reviewed group sizes and labels. Each results row represents one test group, training treatment and seed. The four `best_` and four `final_` columns count predictions by class. The `test_pen` column names the pen being evaluated.
 
-**Ordinary weighted F1** uses the number of true crops of each posture as its weight. **Group-balanced macro F1** changes the confusion matrix first. In a test posture with *N* crops in *G* groups, each crop in a group of size *n* contributes *N / (G × n)*. This gives each group the same share of its posture while preserving posture totals. We then average the four F1 scores equally. This evaluation rule applies to both training treatments.
+**Ordinary weighted F1** averages the four posture scores in proportion to the number of observations labeled with each posture.
+
+**Group-balanced macro F1** first adjusts the confusion matrix. For a posture with *N* test observations in *G* groups, each observation in a group of size *n* contributes *N / (G × n)*. This gives each group the same share of its posture while preserving posture totals. We then average the four F1 scores equally. This evaluation rule applies to both training treatments.
 
 For Table 2, compute scores separately on each test pen. Average the two directions within a seed, then average the three seed means. The reported standard deviation measures variation across seeds on these same pens. All differences use unrounded scores.
 
@@ -85,15 +87,15 @@ python reproducibility/check_results.py work/runs/group_counts.csv --detail
 
 The script creates a new `work/runs` directory for the 12 fits and saves `best.pt` and `final.pt` for each. A run directory identifies the seed, training pen and treatment. It evaluates the opposite pens only after fixing all 12 selections. GPU kernels can vary across hardware and software versions.
 
-| Training pen | Train | Validation | Time gap | Opposite test pen | Test crops |
+| Training pen | Train | Validation | Time gap | Opposite test pen | Test observations |
 |---|---:|---:|---:|---|---:|
 | 1 | 1,006 | 280 | 35 | 2 | 2,187 |
 | 2 | 1,691 | 420 | 76 | 1 | 1,321 |
 
-We formed time blocks within the training pen and left a gap around validation. The closest training and validation frames were 151 seconds apart in Pen 1 and 66 seconds apart in Pen 2. Estimated groups can span these blocks. This happened for 88 of 280 validation crops in Pen 1 and 327 of 420 in Pen 2. Testing uses every retained crop in the opposite pen, including those reserved for a gap when that pen serves as the training pen.
+We formed time blocks within the training pen and left a gap around validation. The closest training and validation frames were 151 seconds apart in Pen 1 and 66 seconds apart in Pen 2. Some groups appeared in both training and validation. They accounted for 88 of 280 validation observations in Pen 1 and 327 of 420 in Pen 2. When a pen served as the test pen, we included all its retained observations, even those in the time gap.
 
 - **Pairing.** Seeds 234, 235 and 236 each initialize the four-output layer. All layers are trainable. A and B see identical batches, once per epoch, with no image augmentation. Batch size is 32, ending with 14 or 27. Both treatments run for 40 epochs.
-- **Loss.** A uses mean cross-entropy. For B, divide each training crop's inverse square-root weight by the mean weight of its posture in the training pen. Multiply the individual losses by these coefficients and divide their sum by the actual batch size. Validation always uses ordinary weighted F1.
+- **Loss.** A uses mean cross-entropy. For B, give each image an initial weight of 1/√n, where *n* is the number of training images in its group. Divide that weight by the mean initial weight for its posture in the training pen. Multiply the individual losses by these coefficients and divide their sum by the actual batch size. Validation always uses ordinary weighted F1.
 - **Optimization.** Fused AdamW uses weight decay of 0.0005 for multidimensional parameters. Two warm-up epochs bring the learning rate to 0.001. Cosine decay ends at 0.00001. The first block runs in float32 and later blocks use bfloat16 autocast.
 - **Selection.** Maximize full-precision validation weighted F1 on the training pen, breaking ties by lower validation cross-entropy and then earlier epoch. Continue to epoch 40 in every case.
 

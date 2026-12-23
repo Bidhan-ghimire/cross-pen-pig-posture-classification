@@ -14,13 +14,15 @@ Drawing on the point-cloud method of [Paudel et al.](https://www.sciencedirect.c
 
 ### Three Jet inputs on 3,804 observations
 
-![The same lateral-lying pig shown as a bounding-box crop, sparse measured points and a dense reconstructed surface.](figures/figure-1b-jet-inputs.svg)
+We counted each labeled pig in a frame as one observation. The 992 frames yielded 3,804 observations, including repeated views of the same pigs.
+
+![The same pig lying on its side, shown inside its bounding box, as measured points and as a reconstructed surface.](figures/figure-1b-jet-inputs.svg)
 
 *Figure 1b. Three Jet inputs for the same pig (480 × 480, 0–2,000 mm).*
 
 **Bounding-box Jet** retains the full rectangle. **Watershed Jet** masks it to the pig’s measured points. **Dense watershed Jet** fills small gaps between nearby points on the same pig before resizing and applying Jet. The methods also differ in [how they resize heights](reproducibility/README.md#reproducing-the-three-jet-inputs).
 
-All three methods used the same observations, original labels, pen splits, initialization and batch order. We used seed 234, gave each crop equal weight and selected each checkpoint by the highest validation weighted F1 in the training pen.
+All three methods used the same observations, original labels, pen splits, initialization and batch order. We used seed 234 and gave each image equal weight. For each run, we chose the checkpoint with the highest validation weighted F1 in the training pen.
 
 ### Weighting repeated views on 3,508 observations
 
@@ -28,9 +30,9 @@ After [visual review](reproducibility/README.md#how-the-cohort-was-built), we us
 
 ![The largest group accounts for 76.7% of training weight with equal weights and 52.9% with inverse square-root weights.](figures/figure-2-weighting.svg)
 
-*Figure 2. G205 supplied 333 of 434 lateral-lying training crops in Pen 2.*
+*Figure 2. G205 accounted for 333 of 434 training images of pigs lying on their sides in Pen 2.*
 
-**A** gave every crop equal weight. **B** weighted each crop in proportion to 1/√n, where *n* is its group’s training count. We preserved the total weight of each posture. For each of three seeds, A and B started from identical weights and saw the same batches. We compared epoch 40 with the validation-selected checkpoint.
+**A** gave every training image equal weight. **B** gave less weight to images from larger groups, in proportion to 1/√n, where *n* is the number of training images in the group. The total weight for each posture stayed the same across methods. For each of three seeds, A and B started from identical weights and saw the same batches. We compared epoch 40 with the validation-selected checkpoint.
 
 ## Results and Discussion
 

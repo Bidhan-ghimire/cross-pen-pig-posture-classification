@@ -1,4 +1,4 @@
-"""Check the 3,804-crop Jet comparison, or repeat the six fits with --fit."""
+"""Check the Jet comparison on 3,804 observations or repeat the six fits with --fit."""
 import argparse
 import csv
 from collections import Counter
@@ -64,7 +64,7 @@ def evaluate(path):
 
 def report(path):
     scores, epochs, correct = evaluate(path)
-    print("Jet inputs (3,804 crops). Weighted F1 by train -> test and equal-pen means (%)")
+    print("Jet inputs (3,804 observations). Weighted F1 by train -> test and equal-pen means (%)")
     print("method              1 -> 2   2 -> 1  weighted  macro  sitting F1   epochs")
     for method in METHODS:
         a, b = (scores[method, pen] for pen in reversed(PENS))

@@ -211,14 +211,14 @@ def interpolate(cam, pixels, depth):
     return (slice(top, bottom), slice(left, right)), surf
 
 
-def jet(crop, *, mask=None, interpolation=cv2.INTER_AREA):
-    h, w = crop.shape
+def jet(height_map, *, mask=None, interpolation=cv2.INTER_AREA):
+    h, w = height_map.shape
     scale = 480 / max(w, h)
     size = (round(w * scale), round(h * scale))
     x, y = (480 - size[0]) // 2, (480 - size[1]) // 2
-    heights = cv2.resize(crop.astype("f4"), size, interpolation=interpolation)
+    heights = cv2.resize(height_map.astype("f4"), size, interpolation=interpolation)
     if mask is None:
-        mask = crop > 0
+        mask = height_map > 0
     mask = cv2.resize(mask.astype("u1"), size, interpolation=cv2.INTER_NEAREST_EXACT)
     gray = np.rint(heights / np.float32(2000) * 255).astype("u1")
     rgb = cv2.cvtColor(cv2.applyColorMap(gray, cv2.COLORMAP_JET), cv2.COLOR_BGR2RGB)
@@ -231,16 +231,16 @@ def jet(crop, *, mask=None, interpolation=cv2.INTER_AREA):
 def baselines(depth, points, box):
     """The box and sparse arms share the resized heights. Only the mask changes."""
     _, x, y, X, Y = box
-    crop = depth[y:Y, x:X].copy()
-    crop[crop > 2000] = 0
-    mode = cv2.INTER_AREA if max(crop.shape) > 480 else cv2.INTER_LINEAR
+    box_heights = depth[y:Y, x:X].copy()
+    box_heights[box_heights > 2000] = 0
+    mode = cv2.INTER_AREA if max(box_heights.shape) > 480 else cv2.INTER_LINEAR
     # Missing heights inside a box receive the zero-height Jet color in this baseline.
-    whole = jet(crop, mask=np.ones_like(crop, dtype=bool), interpolation=mode)
+    whole = jet(box_heights, mask=np.ones_like(box_heights, dtype=bool), interpolation=mode)
     u, v = points.T
     in_box = (u >= x) & (u < X) & (v >= y) & (v < Y)
-    mask = np.zeros_like(crop, dtype=bool)
+    mask = np.zeros_like(box_heights, dtype=bool)
     mask[v[in_box] - y, u[in_box] - x] = True
-    sparse = jet(crop, mask=mask, interpolation=mode)
+    sparse = jet(box_heights, mask=mask, interpolation=mode)
     return whole, sparse
 
 
