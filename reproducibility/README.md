@@ -1,0 +1,89 @@
+# Reproducing the cross-pen comparison
+
+Run the commands from the repository root. You can check [Table 1](../README.md#results-and-discussion) with Python alone. Rebuilding the images and fitting the models are separate steps.
+
+## 1. Verify the scores
+
+```sh
+python reproducibility/check_results.py --detail
+```
+
+Use Python 3.10 or later. The script reads the [observation list](splits/observations.csv) and [prediction counts](results/group_counts.csv). It checks the cohort size and posture of every group, checks that both checkpoints account for every crop and reconstructs the confusion matrices. Each results row represents one test group, training treatment and seed. The four `best_` and four `final_` columns count predictions by class. The `test_pen` column names the pen being evaluated.
+
+**Ordinary weighted F1** uses the number of true crops of each posture as its weight. **Group-balanced macro F1** changes the confusion matrix first. In a test posture with *N* crops in *G* groups, each crop in a group of size *n* contributes *N / (G × n)*. This gives each group the same share of its posture while preserving posture totals. We then average the four F1 scores equally. This evaluation rule applies to both training treatments.
+
+Compute scores separately on each test pen. Average the two directions within a seed, then average the three seed means. The reported standard deviation measures variation across seeds on these same pens. All differences use unrounded scores.
+
+## 2. Obtain the inputs
+
+The [Gilt Posture Dataset](https://huggingface.co/datasets/anilbhujel/Gilt_posture_dataset) is credited to Bhujel et al. (2025), *A Computer Vision dataset for Gilts' daily activity monitoring and tracking*. Follow the dataset card's research-only terms for the data and derived examples. We used the [pinned depth release](https://huggingface.co/datasets/anilbhujel/Gilt_posture_dataset/tree/9707ee242e23a48ba5acf36694241e208c3c853e/data/Depth). Its PNGs store height above the floor in millimeters.
+
+```sh
+python -m pip install huggingface_hub
+hf download anilbhujel/Gilt_posture_dataset --repo-type dataset --revision 9707ee242e23a48ba5acf36694241e208c3c853e --include "data/Depth/**" --local-dir gilt
+```
+
+Save the official [Ultralytics YOLO11m-cls ImageNet weights](https://github.com/ultralytics/assets/releases/download/v8.3.0/yolo11m-cls.pt) as `yolo11m-cls.pt` in the repository root. The training script verifies their SHA-256 digest before loading. Model software and weights remain subject to the [Ultralytics license](https://github.com/ultralytics/ultralytics/blob/main/LICENSE).
+
+## 3. Rebuild the 3,508 inputs
+
+We used two Python 3.10.22 environments on Windows. Activate a fresh environment for each block. The separate versions reproduce the point-cloud and image-processing stages. Use the same `work` directory for both.
+
+**Segmentation environment**
+
+```sh
+python -m pip install numpy==1.26.4 scipy==1.15.3 opencv-python-headless==4.11.0.86 open3d==0.19.0
+python reproducibility/prepare.py segment gilt/data/Depth work --workers 3
+```
+
+**Rendering and training environment**
+
+```sh
+python -m pip install torch==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cu128
+python -m pip install numpy==2.2.6 scipy==1.15.3 opencv-python==4.13.0.90 ultralytics==8.4.9
+python reproducibility/prepare.py render gilt/data/Depth work --workers 3
+python reproducibility/train.py work yolo11m-cls.pt --check
+```
+
+The CPU check verifies the reconstructed pixels, labels, training coefficients, three initialized classifiers and 240 epoch orders against the experiment. The image array has shape `(3508, 480, 480, 3)` in RGB order. Its raw bytes have SHA-256 digest `a780afcc4e90ab16a92deee9b12618e0f55135398923b685db7476be9a63b73b`. Differences in geometry libraries or platform can change the reconstruction. A failed check stops the run.
+
+## 4. Fit and compare the models
+
+```sh
+python reproducibility/train.py work yolo11m-cls.pt
+python reproducibility/check_results.py work/runs/group_counts.csv --detail
+```
+
+Training requires a CUDA GPU with bfloat16 support. We used a 16 GB RTX 5080. The script creates a new `work/runs` directory for the 12 fits and saves `best.pt` and `final.pt` for each. A run directory identifies the seed, training pen and treatment. It evaluates the opposite pens only after fixing all 12 selections. GPU kernels can vary across hardware and software versions.
+
+| Training pen | Train | Validation | Time gap | Opposite test pen | Test crops |
+|---|---:|---:|---:|---|---:|
+| 1 | 1,006 | 280 | 35 | 2 | 2,187 |
+| 2 | 1,691 | 420 | 76 | 1 | 1,321 |
+
+We formed time blocks within the training pen and left a gap around validation. The closest training and validation frames were 151 seconds apart in Pen 1 and 66 seconds apart in Pen 2. Estimated groups can span these blocks. This happened for 88 of 280 validation crops in Pen 1 and 327 of 420 in Pen 2. Testing uses every retained crop in the opposite pen, including those reserved for a gap when that pen serves as the training pen.
+
+- **Pairing.** Seeds 234, 235 and 236 each initialize the four-output layer. All layers are trainable. A and B see identical batches, once per epoch, with no image augmentation. Batch size is 32, ending with 14 or 27. Both treatments run for 40 epochs.
+- **Loss.** A uses mean cross-entropy. For B, divide each training crop's inverse square-root weight by the mean weight of its posture in the training pen. Multiply the individual losses by these coefficients and divide their sum by the actual batch size. Validation always uses ordinary weighted F1.
+- **Optimization.** Fused AdamW uses weight decay of 0.0005 for multidimensional parameters. Two warm-up epochs bring the learning rate to 0.001. Cosine decay ends at 0.00001. The first block runs in float32 and later blocks use bfloat16 autocast.
+- **Selection.** Maximize full-precision validation weighted F1 on the training pen, breaking ties by lower validation cross-entropy and then earlier epoch. Continue to epoch 40 in every case.
+
+## How the cohort was built
+
+The [manifest](splits/observations.csv) fixes the review decisions, local group assignments and split for this study. Each ID ends with the zero-based line number in the frame's original label file. We combined the release folders, removed feeding and set aside three early development frames. That left 4,120 candidate observations.
+
+| Original posture | Candidates | Cluster alone | With watershed | After marker check |
+|---|---:|---:|---:|---:|
+| Lateral lying | 1,279 | 374 | 1,165 | 1,165 |
+| Sternal lying | 1,705 | 643 | 1,632 | 1,632 |
+| Sitting | 259 | 221 | 231 | 231 |
+| Standing | 877 | 774 | 807 | 804 |
+| **Total** | **4,120** | **2,012** | **3,835** | **3,832** |
+
+A match required one unshared region within 550 mm of the estimated target and at least 0.50 intersection over union between its projected rectangle and the annotated box. Three matches belonged to another marker. We also set aside 28 neighbors in partially resolved clusters. The manifest records these screening outcomes. The preparation code reconstructs the resulting 3,804 surfaces so that neighboring claims on pixels stay fixed through later review.
+
+[Camera parameters](splits/geometry.json) use the [related MSU camera project](https://github.com/Anil-Bhujel/viewpoint-aware-pig-posture-recognition/tree/c2852784f0cd67737e1e0d13adab9e4c3d790a69/camera_angle_estimation) and local rail alignment. These are estimates for this recording. We remove background, form 15 mm voxels and cluster with a 20 mm neighborhood. Box-centered markers separate shared clusters on a graph of neighboring voxels. On the camera grid, interpolation is limited to triangles with edges at most 8 pixels and 40 mm. We preserve observed heights, remove conflicting assignments, resize inside the annotated box with the original aspect ratio and apply Jet over 0–2,000 mm with black padding.
+
+We grouped repeated observations by estimated track and posture using time, overlap, position, height and appearance across nearby views. The released groups are fixed study annotations. An animal may appear in more than one group. Readers can reproduce the comparison without rerunning tracking or making new review judgments.
+
+Earlier model disagreements prompted visual review in both pens. We excluded one uncertain observation (G232) and 295 boundary-truncated observations (G030), combined G254 and G257 under G257, and corrected one sternal label to lateral lying (`p1c1_20250108_085159_00`, now in G031). These decisions make the evaluation exploratory. A fresh recording would be needed for an independent test.

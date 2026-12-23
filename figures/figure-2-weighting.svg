@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1060" height="306" viewBox="0 0 1060 306" role="img" aria-labelledby="title desc">
+<title id="title">How repeated views change the distribution of training weight</title><desc id="desc">Pen 2 has four lateral-lying groups in training. Group G205 supplies 333 of the 434 crops. Its share drops from 76.7% to 52.9% with inverse square-root weighting.</desc>
+<style>text{font-family:Arial,Helvetica,sans-serif;font-variant-numeric:tabular-nums}</style>
+<rect width="1060" height="306" fill="#fff"/>
+<text x="30" y="38" font-size="25" font-weight="700" text-anchor="start" fill="#132b3c">Lateral lying in Pen 2</text>
+<text x="1024" y="38" font-size="20" font-weight="400" text-anchor="end" fill="#405868">Share of total training weight within this posture</text>
+<text x="31" y="89" font-size="20" font-weight="700" text-anchor="start" fill="#132b3c">Group</text>
+<text x="193" y="89" font-size="20" font-weight="700" text-anchor="end" fill="#132b3c">Crops</text>
+<text x="251" y="89" font-size="20" font-weight="700" text-anchor="start" fill="#255782">A    Equal weight per crop</text>
+<text x="652" y="89" font-size="20" font-weight="700" text-anchor="start" fill="#00766f">B    Weight per crop ∝ 1/√n</text>
+<path d="M31,106L1026,106" stroke="#ccdadf" stroke-width="1"/>
+<text x="31" y="144" font-size="20" font-weight="700" text-anchor="start" fill="#132b3c">G205</text>
+<text x="193" y="144" font-size="21" font-weight="400" text-anchor="end" fill="#132b3c">333</text>
+<rect x="251" y="126" width="292" height="22" fill="#edf2f5"/>
+<rect x="251" y="126" width="224.046" height="22" fill="#255782"/>
+<text x="621" y="144" font-size="20" font-weight="700" text-anchor="end" fill="#255782">76.7%</text>
+<rect x="652" y="126" width="292" height="22" fill="#edf2f5"/>
+<rect x="652" y="126" width="154.363" height="22" fill="#00766f"/>
+<text x="1022" y="144" font-size="20" font-weight="700" text-anchor="end" fill="#00766f">52.9%</text>
+<text x="31" y="189" font-size="20" font-weight="700" text-anchor="start" fill="#132b3c">G257</text>
+<text x="193" y="189" font-size="21" font-weight="400" text-anchor="end" fill="#132b3c">69</text>
+<rect x="251" y="171" width="292" height="22" fill="#edf2f5"/>
+<rect x="251" y="171" width="46.424" height="22" fill="#255782"/>
+<text x="621" y="189" font-size="20" font-weight="700" text-anchor="end" fill="#255782">15.9%</text>
+<rect x="652" y="171" width="292" height="22" fill="#edf2f5"/>
+<rect x="652" y="171" width="70.266" height="22" fill="#00766f"/>
+<text x="1022" y="189" font-size="20" font-weight="700" text-anchor="end" fill="#00766f">24.1%</text>
+<text x="31" y="234" font-size="20" font-weight="700" text-anchor="start" fill="#132b3c">G271</text>
+<text x="193" y="234" font-size="21" font-weight="400" text-anchor="end" fill="#132b3c">19</text>
+<rect x="251" y="216" width="292" height="22" fill="#edf2f5"/>
+<rect x="251" y="216" width="12.783" height="22" fill="#255782"/>
+<text x="621" y="234" font-size="20" font-weight="700" text-anchor="end" fill="#255782">4.4%</text>
+<rect x="652" y="216" width="292" height="22" fill="#edf2f5"/>
+<rect x="652" y="216" width="36.872" height="22" fill="#00766f"/>
+<text x="1022" y="234" font-size="20" font-weight="700" text-anchor="end" fill="#00766f">12.6%</text>
+<text x="31" y="279" font-size="20" font-weight="700" text-anchor="start" fill="#132b3c">G164</text>
+<text x="193" y="279" font-size="21" font-weight="400" text-anchor="end" fill="#132b3c">13</text>
+<rect x="251" y="261" width="292" height="22" fill="#edf2f5"/>
+<rect x="251" y="261" width="8.747" height="22" fill="#255782"/>
+<text x="621" y="279" font-size="20" font-weight="700" text-anchor="end" fill="#255782">3.0%</text>
+<rect x="652" y="261" width="292" height="22" fill="#edf2f5"/>
+<rect x="652" y="261" width="30.499" height="22" fill="#00766f"/>
+<text x="1022" y="279" font-size="20" font-weight="700" text-anchor="end" fill="#00766f">10.4%</text>
+</svg>

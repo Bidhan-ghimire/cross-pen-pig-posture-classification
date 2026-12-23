@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1060" height="384" viewBox="0 0 1060 384" role="img" aria-labelledby="title desc">
+<title id="title">Paired difference in group-balanced macro F1 by test pen</title><desc id="desc">Each symbol shows B minus A for one paired seed. B has higher F1 in all six comparisons with Pen 2 as test. A has higher F1 in all six with Pen 1 as test.</desc>
+<style>text{font-family:Arial,Helvetica,sans-serif;font-variant-numeric:tabular-nums}</style>
+<rect width="1060" height="384" fill="#fff"/>
+<text x="24" y="35" font-size="23" font-weight="700" text-anchor="start" fill="#132b3c">Group-balanced macro F1 difference (B − A)</text>
+<text x="646" y="35" font-size="18" font-weight="400" text-anchor="start" fill="#405868">Seed</text>
+<circle cx="725" cy="28" r="7" fill="#132b3c"/>
+<text x="741" y="35" font-size="18" font-weight="400" text-anchor="start" fill="#132b3c">234</text>
+<rect x="832.7" y="21.7" width="12.6" height="12.6" fill="#132b3c"/>
+<text x="855" y="35" font-size="18" font-weight="400" text-anchor="start" fill="#132b3c">235</text>
+<path d="M953 19.6l8.4 8.4-8.4 8.4-8.4-8.4Z" fill="#132b3c"/>
+<text x="969" y="35" font-size="18" font-weight="400" text-anchor="start" fill="#132b3c">236</text>
+<text x="24" y="88" font-size="18" font-weight="700" text-anchor="start" fill="#405868">Train → test</text>
+<text x="167" y="88" font-size="18" font-weight="700" text-anchor="start" fill="#405868">Checkpoint</text>
+<text x="472" y="88" font-size="19" font-weight="700" text-anchor="middle" fill="#255782">A higher</text>
+<text x="772" y="88" font-size="19" font-weight="700" text-anchor="middle" fill="#00766f">B higher</text>
+<text x="1024" y="88" font-size="18" font-weight="700" text-anchor="end" fill="#405868">Mean</text>
+<path d="M24,101L1034,101" stroke="#ccdadf" stroke-width="1"/>
+<path d="M24,202L1034,202" stroke="#ccdadf" stroke-width="1"/>
+<path d="M367,101L367,303" stroke="#d9e1e5" stroke-width="1"/>
+<text x="367" y="328" font-size="18" font-weight="400" text-anchor="middle" fill="#405868">−15</text>
+<path d="M452,101L452,303" stroke="#d9e1e5" stroke-width="1"/>
+<text x="452" y="328" font-size="18" font-weight="400" text-anchor="middle" fill="#405868">−10</text>
+<path d="M537,101L537,303" stroke="#d9e1e5" stroke-width="1"/>
+<text x="537" y="328" font-size="18" font-weight="400" text-anchor="middle" fill="#405868">−5</text>
+<path d="M622,101L622,303" stroke="#7b8b95" stroke-width="2"/>
+<text x="622" y="328" font-size="18" font-weight="400" text-anchor="middle" fill="#405868">0</text>
+<path d="M707,101L707,303" stroke="#d9e1e5" stroke-width="1"/>
+<text x="707" y="328" font-size="18" font-weight="400" text-anchor="middle" fill="#405868">+5</text>
+<path d="M792,101L792,303" stroke="#d9e1e5" stroke-width="1"/>
+<text x="792" y="328" font-size="18" font-weight="400" text-anchor="middle" fill="#405868">+10</text>
+<path d="M877,101L877,303" stroke="#d9e1e5" stroke-width="1"/>
+<text x="877" y="328" font-size="18" font-weight="400" text-anchor="middle" fill="#405868">+15</text>
+<text x="24" y="161" font-size="20" font-weight="700" text-anchor="start" fill="#132b3c">Pen 1 → 2</text>
+<text x="167" y="139" font-size="19" font-weight="400" text-anchor="start" fill="#132b3c">Epoch 40</text>
+<path d="M656.89,132L877.7,132" stroke="#a7b7bf" stroke-width="2"/>
+<circle cx="798.99" cy="132" r="7" fill="#00766f"/>
+<rect x="650.59" y="125.7" width="12.6" height="12.6" fill="#00766f"/>
+<path d="M877.7 123.6l8.4 8.4-8.4 8.4-8.4-8.4Z" fill="#00766f"/>
+<text x="1024" y="139" font-size="21" font-weight="700" text-anchor="end" fill="#00766f">+9.17</text>
+<text x="167" y="180" font-size="19" font-weight="400" text-anchor="start" fill="#132b3c">Selected</text>
+<path d="M660.69,173L834.28,173" stroke="#a7b7bf" stroke-width="2"/>
+<circle cx="710.85" cy="173" r="7" fill="#00766f"/>
+<rect x="827.98" y="166.7" width="12.6" height="12.6" fill="#00766f"/>
+<path d="M660.69 164.6l8.4 8.4-8.4 8.4-8.4-8.4Z" fill="#00766f"/>
+<text x="1024" y="180" font-size="21" font-weight="700" text-anchor="end" fill="#00766f">+6.66</text>
+<text x="24" y="263" font-size="20" font-weight="700" text-anchor="start" fill="#132b3c">Pen 2 → 1</text>
+<text x="167" y="241" font-size="19" font-weight="400" text-anchor="start" fill="#132b3c">Epoch 40</text>
+<path d="M445.38,234L615.51,234" stroke="#a7b7bf" stroke-width="2"/>
+<circle cx="546.75" cy="234" r="7" fill="#255782"/>
+<rect x="609.21" y="227.7" width="12.6" height="12.6" fill="#255782"/>
+<path d="M445.38 225.6l8.4 8.4-8.4 8.4-8.4-8.4Z" fill="#255782"/>
+<text x="1024" y="241" font-size="21" font-weight="700" text-anchor="end" fill="#255782">−5.07</text>
+<text x="167" y="282" font-size="19" font-weight="400" text-anchor="start" fill="#132b3c">Selected</text>
+<path d="M431.03,275L537.03,275" stroke="#a7b7bf" stroke-width="2"/>
+<circle cx="489.41" cy="275" r="7" fill="#255782"/>
+<rect x="530.73" y="268.7" width="12.6" height="12.6" fill="#255782"/>
+<path d="M431.03 266.6l8.4 8.4-8.4 8.4-8.4-8.4Z" fill="#255782"/>
+<text x="1024" y="282" font-size="21" font-weight="700" text-anchor="end" fill="#255782">−8.01</text>
+<text x="622" y="363" font-size="19" font-weight="400" text-anchor="middle" fill="#405868">Percentage points</text>
+</svg>

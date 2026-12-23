@@ -1,0 +1,25 @@
+# Keep downloaded data, checkpoints and generated runs local.
+/gilt/
+/work/
+/runs/
+/weights/
+*.pt
+*.pth
+*.np[yz]
+*.onnx
+*.zip
+*.png
+*.jpg
+*.jpeg
+
+# Local environments and tools
+.venv*/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.vscode/
+.idea/
+.env*
+.DS_Store
+Thumbs.db
+settings.json
